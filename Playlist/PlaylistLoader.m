@@ -1155,4 +1155,66 @@ static inline void dispatch_sync_reentrant(dispatch_queue_t queue, dispatch_bloc
 	[playlistController insertURLsInBackground:input];
 }
 
+// Load a remote library from a JSON API endpoint. The expected format is an array of dictionaries, each containing at least a "url" key, and optionally "title", "album", "artist", and "duration" keys.
+- (void)loadRemoteLibraryFromURL:(NSURL *)apiURL {
+	NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithURL:apiURL completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+		if (error || !data) {
+			DLog(@"Remote library error: %@", error);
+			return;
+		}
+		NSError *jsonError = nil;
+		NSArray *items = [NSJSONSerialization JSONObjectWithData:data options:0 error:&jsonError];
+		if (jsonError || ![items isKindOfClass:[NSArray class]] || [items count] == 0) {
+			return;
+		}
+
+		NSString *baseOrigin = [NSString stringWithFormat:@"%@://%@%@",
+			apiURL.scheme,
+			apiURL.host,
+			apiURL.port ? [NSString stringWithFormat:@":%@", apiURL.port] : @""];
+
+		dispatch_async(dispatch_get_main_queue(), ^{
+			NSManagedObjectContext *moc = self->playlistController.persistentContainer.viewContext;
+			NSInteger startIndex = [[self->playlistController content] count];
+			NSMutableArray *entries = [NSMutableArray arrayWithCapacity:[items count]];
+
+			for (NSDictionary *item in items) {
+				NSString *relUrl = item[@"url"];
+				if (![relUrl isKindOfClass:[NSString class]]) continue;
+
+				NSURL *streamURL = [NSURL URLWithString:[baseOrigin stringByAppendingString:relUrl]];
+				if (!streamURL) continue;
+
+				PlaylistEntry *pe = [NSEntityDescription insertNewObjectForEntityForName:@"PlaylistEntry" inManagedObjectContext:moc];
+				pe.url = streamURL;
+				pe.index = startIndex++;
+				pe.queuePosition = -1;
+
+				NSMutableDictionary *meta = [NSMutableDictionary new];
+				if (item[@"title"]) meta[@"title"] = item[@"title"];
+				if (item[@"album"]) meta[@"album"] = item[@"album"];
+				if (item[@"artist"]) meta[@"artist"] = item[@"artist"];
+				if (item[@"duration"]) meta[@"length"] = item[@"duration"];
+
+				[pe setMetadata:meta];
+				pe.metadataLoaded = YES;
+				[entries addObject:pe];
+			}
+
+			if ([entries count] > 0) {
+				BOOL selects = [self->playlistController selectsInsertedObjects];
+				[self->playlistController setSelectsInsertedObjects:NO];
+				@try {
+					[self->playlistController insertEntries:entries atIndex:[[self->playlistController content] count] intoPlaylist:nil];
+					[self->playlistController firstSawTracksWithoutReload:entries];
+				} @finally {
+					[self->playlistController setSelectsInsertedObjects:selects];
+				}
+				[self->playlistController updateTotalTime];
+			}
+		});
+	}];
+	[task resume];
+}
+
 @end

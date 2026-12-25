@@ -1,6 +1,7 @@
 .DS_Store
 xcuserdata
 /build
+/build-app
 
 # Secrets
 Secrets.xcconfig
@@ -66,3 +67,9 @@ Xcode-config/SENTRY_SETTINGS.xcconfig
 /iOS/CogPluginsTests/Corpus/*
 !/iOS/CogPluginsTests/Corpus/manifest.json
 /TestResults/
+Audio/AudioPlayer.swift.работает(но в конце режет время)
+Audio/AudioPlayer.swift.bak
+Audio/Engine/Facade/PlaybackEngine.swift.bak
+Window/VolumeSlider.swift.bak
+output.txt
+.gitignore

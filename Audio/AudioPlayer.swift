@@ -258,9 +258,16 @@ public class AudioPlayer: NSObject, PlaybackEngineHost {
 
 	// MARK: - PlaybackEngineHost
 
+	private var pendingNextExclusiveTrack: (URL, Any?, [AnyHashable: Any]?)?
+
 	public func playbackEngineNextTrack(after userInfo: Any?) -> EngineTrack? {
 		requestNextStream(userInfo)
 		guard let nextStream else {
+			pendingNextExclusiveTrack = nil
+			return nil
+		}
+		if UserDefaults.standard.bool(forKey: "exclusiveIntegerOutput") {
+			pendingNextExclusiveTrack = (nextStream, nextStreamUserInfo, nextStreamRGInfo)
 			return nil
 		}
 		return EngineTrack(url: nextStream, userInfo: nextStreamUserInfo, rgInfo: nextStreamRGInfo)
@@ -276,6 +283,13 @@ public class AudioPlayer: NSObject, PlaybackEngineHost {
 	}
 
 	public func playbackEngineDidStopNaturally(_ userInfo: Any?) {
+		if let (u, info, rg) = pendingNextExclusiveTrack {
+			pendingNextExclusiveTrack = nil
+			DispatchQueue.global(qos: .userInitiated).async {
+				self.playBG(u, withUserInfo: info, withRGInfo: rg, startPaused: false, andSeekTo: 0)
+			}
+			return
+		}
 		notifyPlaybackStopped(userInfo)
 	}
 

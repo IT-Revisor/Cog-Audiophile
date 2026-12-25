@@ -538,7 +538,7 @@ import Foundation
 		return DevicePlanning(channels: output.format.channels, rates: output.availableSampleRates,
 		                      dop: defaults.bool(forKey: "enableDoP") && (!requiresExclusiveDoP || holdable),
 		                      dopExclusive: requiresExclusiveDoP,
-		                      exclusive: defaults.bool(forKey: Self.exclusiveKey) && holdable,
+		                      exclusive: defaults.bool(forKey: Self.exclusiveKey),
 		                      spatial: defaults.bool(forKey: Self.spatialKey) && spatialRefused != output.deviceID && output.spatialOutputType != nil,
 		                      freeSurround: defaults.bool(forKey: Self.freeSurroundKey))
 	}

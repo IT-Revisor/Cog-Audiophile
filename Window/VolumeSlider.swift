@@ -36,7 +36,7 @@ class VolumeSlider: NSSlider {
 		label.translatesAutoresizingMaskIntoConstraints = false
 		textView = label
 
-		let contentView = NSView(frame: NSRect(x: 0, y: 0, width: 50, height: 20))
+		let contentView = NSView(frame: NSRect(x: 0, y: 0, width: 68, height: 20))
 		contentView.addSubview(label)
 		NSLayoutConstraint.activate([
 			label.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
@@ -78,7 +78,15 @@ class VolumeSlider: NSSlider {
 	}
 
 	private func updateToolTip() {
-		textView?.stringValue = String(format: "%.0lf%%", round(displayedVolume))
+		let vol = round(displayedVolume)
+		if vol <= 0 {
+			textView?.stringValue = "-∞ dB"
+		} else {
+			let maxVol = UserDefaults.standard.bool(forKey: "volumeLimit") ? 100.0 : 800.0
+			let gain = linearToLogarithmic(vol, maxVol) / 100.0
+			let db = 20.0 * log10(gain)
+			textView?.stringValue = abs(db) < 0.05 ? "0.0 dB" : String(format: "%+.1f dB", db)
+		}
 	}
 
 	private var displayedVolume: Double {

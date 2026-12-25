@@ -1,0 +1,13 @@
+{
+  "music_dir": "D:\\AudioTracks",
+  "host": "0.0.0.0",
+  "port": 8088,
+  "log_file": "streaming_server.log",
+  "detailed_log": true,
+  "cache_ttl_seconds": 300,
+  "extensions": [
+    ".dsf", ".dff", ".flac", ".mp3", ".m4a",
+    ".wav", ".wv", ".ape", ".opus", ".ogg"
+  ],
+  "ignore_hidden": true
+}

@@ -81,4 +81,7 @@ typedef enum {
 - (void)addURLsInBackground:(NSDictionary *)input;
 - (void)insertURLsInBackground:(NSDictionary *)input;
 
+// Load a remote library from a URL. The URL should point to a JSON file containing the library data.
+- (void)loadRemoteLibraryFromURL:(NSURL *)apiURL;
+
 @end

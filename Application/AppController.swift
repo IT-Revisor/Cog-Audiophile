@@ -130,6 +130,29 @@ class AppController: NSObject, @preconcurrency NSApplicationDelegate {
 		p.beginSheet(with: mainWindow, delegate: self, didEnd: #selector(openURLPanelDidEnd(_:returnCode:contextInfo:)), contextInfo: nil)
 	}
 
+	//Music Streaming Server
+	@IBAction func loadRemoteLibrary(_ sender: Any?) {
+    	let alert = NSAlert()
+    	alert.messageText = "Load Remote Music Library"
+    	alert.informativeText = "Enter your music server API URL:"
+    	alert.addButton(withTitle: "Load")
+    	alert.addButton(withTitle: "Cancel")
+
+    	let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
+    	input.stringValue = UserDefaults.standard.string(forKey: "remoteLibraryURL") ?? "http://192.168.1"
+    	alert.accessoryView = input
+    	alert.window.initialFirstResponder = input
+
+    	alert.beginSheetModal(for: mainWindow) { response in
+        	guard response == .alertFirstButtonReturn else { return }
+        	let raw = input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        	guard !raw.isEmpty, let url = URL(string: raw) else { return }
+
+        	UserDefaults.standard.set(raw, forKey: "remoteLibraryURL")
+        	self.playlistLoader.loadRemoteLibrary(from: url)
+    	}
+	}
+
 	@objc private func openURLPanelDidEnd(_ panel: OpenURLPanel, returnCode: Int, contextInfo: UnsafeMutableRawPointer?) {
 		if returnCode == NSApplication.ModalResponse.OK.rawValue {
 			let loadEntriesData: [String: Any] = ["entries": [panel.url()], "sort": false, "origin": Int(URLOrigin.external.rawValue)]
@@ -357,6 +380,19 @@ class AppController: NSObject, @preconcurrency NSApplicationDelegate {
 
 		RemoteControlObjCBootstrap.bootstrap()
 		ListenBrainzScrobbler.shared.flush()
+
+		// Add a "Load Remote Library..." menu item to the File menu, if it exists.
+		if let fileMenu = NSApp.mainMenu?.item(at: 1)?.submenu {
+    	let remoteItem = NSMenuItem(
+        	title: "Load Remote Library...",
+        	action: #selector(loadRemoteLibrary(_:)),
+        	keyEquivalent: "L"
+    	)
+    	remoteItem.keyEquivalentModifierMask = [.command, .shift]
+    	remoteItem.target = self
+    	fileMenu.insertItem(remoteItem, at: 2)
+		}
+
 		}
 	}
 
